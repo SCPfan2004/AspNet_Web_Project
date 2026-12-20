@@ -1,0 +1,6 @@
+@LW_5_7_HostAddress = http://localhost:5219
+
+GET {{LW_5_7_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
