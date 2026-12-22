@@ -8,9 +8,4 @@ public static class MappingDtosExtensions
     {
         return new RoomTypeDto(roomType.Id, roomType.Name, roomType.Description);
     }
-
-    public static RoomDto ToDto(this Room room)
-    {
-        return new RoomDto(room.Id, room.RoomTypeId, room.Number, room.Floor, room.PricePerNight, room.Capacity);
-    }
 }

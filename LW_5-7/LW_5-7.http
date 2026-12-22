@@ -1,6 +1,7 @@
 @LW_5_7_HostAddress = http://localhost:5219
 
-GET {{LW_5_7_HostAddress}}/weatherforecast/
-Accept: application/json
+# GET {{LW_5_7_HostAddress}}/weatherforecast/
+# Accept: application/json
 
-###
+### api/rooms
+GET https://localhost:7011/api/rooms
