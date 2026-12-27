@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Mvc;
 using Hotel.DAL.Data;
 using Hotel.DAL.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 using LW_5_7.Dtos;
+using LW_5_7.Auth;
 using LW_5_7.Exceptions;
 using LW_5_7.Extensions;
 
@@ -11,6 +13,7 @@ namespace LW_5_7.Controllers;
 
 [ApiController]
 [Route("api/rooms")]
+[Authorize(Policy = Policies.AdminOnly)]
 public class RoomsController : ControllerBase
 {
     private readonly AppDbContext _db;
@@ -21,6 +24,7 @@ public class RoomsController : ControllerBase
     }
 
     [HttpGet]
+    [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PagedResult<RoomListItemDto>>> GetAllRooms([FromQuery] RoomQuery query, CancellationToken ct)
@@ -59,6 +63,7 @@ public class RoomsController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
+    [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -68,6 +73,7 @@ public class RoomsController : ControllerBase
     }
 
     [HttpGet("by-number/{number}")]
+    [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -95,12 +101,26 @@ public class RoomsController : ControllerBase
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
     public async Task<ActionResult<RoomDetailsDto>> SaveRoom([FromBody] SaveRoomDto dto, CancellationToken ct)
     {
         if(await _db.Rooms.AnyAsync(x => x.Number.Equals(dto.Number), ct))
         {
             throw new ConflictException($"A room with a number {dto.Number} already exists.");
+        }
+
+        if(dto.Floor != GetFirstNumber(int.Parse(dto.Number)))
+        {
+            throw new BusinessRuleException($"Кімната з номером {dto.Number} не може існувати на поверсі {dto.Floor}");
+        }
+
+        if(!await _db.RoomTypes.AnyAsync(x => x.Id == dto.RoomTypeId, ct))
+        {
+            throw new NotFoundException($"Типу кімнати з id {dto.RoomTypeId} не існує");
         }
 
         var room = new Room {
@@ -119,8 +139,10 @@ public class RoomsController : ControllerBase
     [HttpPut("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult> UpdateRoom([FromRoute] int id, [FromBody] SaveRoomDto dto, CancellationToken ct)
     {
         var room = await _db.Rooms.FindAsync([id], ct);
@@ -152,8 +174,10 @@ public class RoomsController : ControllerBase
 
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult> UpdateRoom([FromRoute] int id, CancellationToken ct)
+    public async Task<ActionResult> DeleteRoom([FromRoute] int id, CancellationToken ct)
     {
         var room = await _db.Rooms.FindAsync([id], ct);
         
@@ -188,5 +212,12 @@ public class RoomsController : ControllerBase
 
         return ent is not null ? ent
         : throw new NotFoundException($"Кімнату за id {id} не знайдено");
+    }
+
+    private static int GetFirstNumber(int number)
+    {
+        int i = 0;
+        while (number - (int)Math.Pow(10, ++i) >= 0) {}
+        return number / (int)Math.Pow(10, (i - 1));
     }
 }

@@ -22,6 +22,7 @@ public class AppExceptionHandler : IExceptionHandler
             NotFoundException => (StatusCodes.Status404NotFound, "Запис не знайдено"),
             ConflictException => (StatusCodes.Status409Conflict, "Конфлікт із станом даних"),
             BusinessRuleException => (StatusCodes.Status422UnprocessableEntity, "Порушено правило предметної області"),
+            ForbiddenException => (StatusCodes.Status403Forbidden, "Доступ до ресурсу заборонено."),
             _ => (StatusCodes.Status500InternalServerError, "Внутрішня помилка сервера")
         };
 

@@ -7,6 +7,7 @@ public record RoomListItemDto(int Id, string RoomTypeName, string Number, int Fl
 
 public class RoomQuery : PageQuery
 {
+    [Range(1, int.MaxValue)]
     public int? RoomTypeId { get; set; }
     public int? MinCapacity { get; set; }
     [RegularExpression("^(pricePerNight|floor)$", ErrorMessage = "sortBy: pricePerNight або floor")]
